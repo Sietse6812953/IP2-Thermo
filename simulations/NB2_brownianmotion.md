@@ -49,6 +49,11 @@ Als model gaan we uit van een deel van het volume van een fietsband die onder ee
 
 ```{solution} ex-recap-1
 10 bar = $ 10 * 10^{5}$ pa
+pV = nRT
+V = nRT/p
+$$
+\frac{8.314 \cdot 293 \cdot \frac{1}{6.022 \cdot 10^{23}}}{10 \cdot 10^{5}}
+$$
 
 
 ```
@@ -324,6 +329,8 @@ create_particles(particles)
 for i in range(0,100):
     take_time_step(particles)
     ener = 0
+    for p in particles:
+        m = 4.81*10e-26
     for i in range(len(particles)):
         ener += 0.5*particles[i].m*(particles[i].v[0]**2+particles[i].v[1]**2)
     energy_tot = np.append(energy_tot, ener)
