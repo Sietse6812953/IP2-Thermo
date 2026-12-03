@@ -196,7 +196,7 @@ plt.plot(particles[0].r[0],particles[0].r[1], 'r.', ms=25)
 plt.show()
 ```
 
-## Temperatuur
+#### Temperatuur
 
 Het boek behandelt de microscopische formules helemaal niet, maar de thermische energie van een gas is niets anders dan de statistisch gemiddelde kinetische energie van de deeltjes waaruit het gas bestaat. Nu is er van alles te zeggen over deze statistiek, maar voor nu gaan we daar even aan voorbij. Dat is onderwerp van het volgende werkblad.
 
@@ -224,6 +224,13 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 def temperature(particles) -> float:
     temp = 0.0 
     ### YOUR CODE HERE ###
+    f = 2
+    k = 1.380649e-23
+    for p in particles:
+        v = np.dot(p.v,p.v) * 430**2
+        m = p.m * 6.63e-26
+        temp += (m*v)/(f*k)
+    temp /= len(particles)
     return temp
 ```
 
@@ -247,12 +254,14 @@ for i in range(100):
     take_time_step(particles)
     # vastleggen van temperatuur per tijdstap
     ### YOUR CODE HERE ###
+    temperatures[i] = temperature(particles)
 
 plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
+plt.xlabel('Time (s)')
+plt.ylabel('Temperature (K)')
 # plotten van tijd tegen temperatuur
 ### YOUR CODE HERE ###
+plt.plot(times,temperatures,'k',label = "Temperature over time")
 plt.show()
 ```
 
@@ -265,6 +274,10 @@ In een vorige module heb je de vermenigvuldigingsfactoren en eenheden bij de con
 - Breid de berekening uit, zodat de eenheden kloppen bij het model dat we probeerden weer te geven.
 ```
 <!-- #endregion -->
+
+```python
+#Ik heb argon als ideaalgas gebruikt :)
+```
 
 ## Druk
 
@@ -327,6 +340,7 @@ def handle_walls(particles):
         left_right_collision(p)
         top_down_collision(p)
     pressure = (impulse_outward) / (4 * BOX_SIZE_0 * DT)  # omtrek volume is oppervlak (2D sim)
+    return pressure
 
 ```
 
@@ -348,19 +362,22 @@ pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
 ### YOUR CODE HERE ###
-
+        
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
 plt.figure()
 plt.xlabel('Time [step]')
 plt.ylabel('Pressure [a.u.]')
 
 plt.plot(times, pressures, '-r')
-
 plt.show()
 
 ```
 
 <!-- #region tags=[] -->
-## Verbeteren van code: middelen
+### Verbeteren van code: middelen
 
 De grafiek voor de druk bestaat uit een achtergrond op de waarde 0 en daarop een serie scherpe pieken.
 Een piek komt overeen met een tijdstap waar er toevallig een atoom met de wanden botst.
@@ -377,7 +394,7 @@ Zet je initiële waarden weer terug.
 
 ```python tags=[]
 ### YOUR CODE HERE ###
-
+#Gedaan (moest de initiele waardes terugzetten, dus dat heb ik daarna gedaan), en ik heb gwn de simulatie hierboven gebruikt voor de code
 ```
 
 Een goedkoper alternatief bestaat uit het middelen van de druk over de tijd.
@@ -426,7 +443,15 @@ times = np.linspace(1, N_steps, N_steps)
 create_particles(particles)
 
 ### YOUR CODE HERE ###
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i] = pressure
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
 
+plt.plot(times, pressures, '-r')
+plt.show()
 ```
 
 Met de middeling kun je beter zien wat de gemiddelde waarde voor de druk in dit systeem is. Als dit voor jouw simulatie lastig is kan je de factor `alpha` aanpassen in de functie 'handle_walls`, zodat je over een langere periode het gemiddelde neemt. Hou daarbij wel rekening met de eis in [bovenstaande formule](int_norm)
@@ -437,7 +462,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+De simulatie is veel te eenvoudig om alles goed te simuleren. Wij gebruiken alleen 40 deeltjes terwijl er makkelijk ~10^23 zijn zelfs in een kleine doosje, en een fietsband is natuurlijk een 3D object, niet 2D waar wij nu mee bezig zijn. 
 ```
 
 
@@ -449,7 +474,7 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+Het is logisch omdat elk vorige punt mee telt, waardoor de gemiddelde beweegt met elk stap in de tijd, waardoor vroegere punten minder wegen dan nieuwere punten. Het is exponentieel omdat, volgens het reeks formule, 0 < $\alpha$ < 1, waardoor, en de groter dat k wordt, tellen de oudere punten exponentieel minder mee.
 ```
 
 
@@ -480,6 +505,20 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 
 ```python
 ### YOUR CODE HERE ###
+pressure_check = np.zeros(N_steps, dtype = float)
+def pressure(particles) -> float:
+    druk = 0.0
+    for p in particles:
+        m = p.m #* 6.63e-26
+        A = BOX_SIZE_0**2
+        v = 0.5 * np.dot(p.v,p.v) #* 430**2
+        druk += (m*N*v)/A
+    druk /= len(particles)
+    return druk
+druk = pressure(particles)
+mean_pressure = np.mean(pressures)
+print(mean_pressure)
+print(druk)
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -492,8 +531,12 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 
 ```{solution} ex-druktemp9b
-Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+Geef hier de relatie tussen de constanten... \
+$P = \frac{F}{A} = \frac{\Delta p}{A \cdot \Delta t}$ \
+$\Delta p = 2mv_x$, $\Delta t = \frac{2l}{v_x}$ \
+$\sum\limits_{i=1}^N \frac{2mv_x}{A(2l/v_x)} = \frac{m}{V} \sum\limits_{i=1}^N v_{x,i}^2 = \frac{mNv^2}{2V}$ \
+Dat is het microscopische model. Het macroscopische model is $PV = NkT$. Als je ze samen stelt krijg je: \
+$\frac{mNv^2}{2} = NkT \implies \frac{mv^2}{2} = kT$
 ```
 
 
