@@ -165,7 +165,12 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range(N):
+        vx = 0
+        vy = np.random.uniform(-V_0, V_0)
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
+
 ```
 
 
@@ -175,12 +180,31 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```
 
 ```python tags=["NB4_numsteps"]
-# Jouw antwoord
+particles = []
+KEx = []
+KEy = []
 
-#def calculate_num_steps():
-#    return ...
-
-### YOUR CODE HERE ###
+create_uniform_particles(particles)
+steps = int(np.round((2*BOX_SIZE_0)/(DT)))
+print(steps)
+for i in range(0,steps):
+    KEX = 0
+    KEY = 0
+    take_time_step(particles)
+    for p in particles:
+        KEX += (1/2)*p.m*np.dot(p.v[0],p.v[0])
+        KEY += (1/2)*p.m*np.dot(p.v[1],p.v[1])
+    KEx = np.append(KEx,KEX)
+    KEy = np.append(KEy,KEY)
+    
+x = np.linspace(1,steps,steps)*3/100
+plt.plot(x,KEx,"r",label="kin x-as")
+plt.plot(x,KEy,"k",label="kin y-as")
+plt.plot(x,(KEx+KEy),"g",label="totale kin")
+plt.xlabel("tijd")
+plt.ylabel("kinetische energie")
+plt.legend()
+plt.plot()
 ```
 
 <!-- #region tags=[] -->
@@ -197,7 +221,7 @@ Om de snelheidsverdeling van de deeltjes te bepalen kan je gebruik maken van de 
 
 ```python
 particles = []
-
+num_steps = 100
 create_uniform_particles(particles)
 for i in range(num_steps):
     take_time_step(particles)
@@ -348,18 +372,16 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 ```
 
 ```python tags=["NB4_maxwell2d"]
-# Jouw antwoord
+# temperatuur
 
 particles = []
 num_bins = 20
 tot_counts = np.zeros(num_bins, dtype=float)
-
 plt.figure()
 plt.xlabel('Speed')
 plt.ylabel('Count')
 
 create_uniform_particles(particles)
-
 for i in range(5000):
     take_time_step(particles)
     if i % 250 == 0:
@@ -369,8 +391,22 @@ for i in range(5000):
 
 norm_counts = tot_counts / 20
 
-def maxwell2d(v,a):
-### YOUR CODE HERE ###
+def maxwell2d(v,a): # a=m/kT
+    return a*v*np.exp((-1*a*v**2)/2)
+
+speeds2=[]
+for i in range(0,len(norm_counts)):
+    speeds2.append(3/20*0.5+(3/20)*i)
+
+val,cov=curve_fit(maxwell2d,speeds2,norm_counts)
+
+x=np.linspace(0,np.max(speeds2),100)
+plt.plot(x,maxwell2d(np.array(x),*val),"r--")
+plt.stairs(norm_counts,bins, fill='True')
+
+# a = m/kT dus T = m/ak
+print((4.81e-26*40)/(val[0]*1.38e-23))
+# met de aanname dat de massa van een deeltje gelijk is aan de massa van een luchtdeeltje, klopt dat de temperatuur nogal laag is
 ```
 
 ```{exercise}
@@ -390,5 +426,90 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 ```
 
 ```python tags=["NB4_excellent"]
+# dit kan eventjes duren (10-40min)
+
+particles = []
+BS0 = 105
+BOX_SIZE_0 = BS0
+num_bins = 20
+tot_L = np.zeros(num_bins, dtype=float)
+tot_H = np.zeros(num_bins, dtype=float)
+tot_HONDA = np.zeros(num_bins,dtype=float)
+plt.figure()
+plt.xlabel('Speed')
+plt.ylabel('Count')
+# we maken er 1000 deeltjes van
+N = 500
+particlesL = []
+particlesH = []
+create_particles(particlesL)
+create_particles(particlesH)
+HondaOdysseyLX2017 = []
+# we voegen een Honda Odyssey LX 2017 toe, stilstaand, 2x normale straal om geen problemen te veroorzaken
+HondaOdysseyLX2017.append(ParticleClass(m=1994,v=[0,0],r=[0,0],R=2*RADIUS))
+
+
+# plaats fixen want for some reason ging dat mis
+particles = np.append(particles,particlesL)
+particles = np.append(particles,particlesH)
+particles = np.append(particles,HondaOdysseyLX2017)
+print(len(particles))
+for i in range(0,len(particles)):
+    a = 0
+    particles[i].r[0] = -BS0-1+i%(BS0*2-1)
+    if i%(BS0*2-1) == 0:
+        a += i/(BS0*2-1)
+    particles[i].r[1] = -BS0+1+a
+particlesL = particles[0:N]
+particlesH = particles[N:2*N]
+HondaOdysseyLX2017 = particles[2*N]
+
+
+# massa lichte deeltjes
+for q in particlesL:
+    q.m = 4.81e-26
+# massa 4x zo groot voor de zware
+for q in particlesH:
+    q.m = 4*4.81e-26
+
+
+for i in range(1000):
+    particles = []
+    particles = np.append(particles,particlesL)
+    particles = np.append(particles,particlesH)
+    particles = np.append(particles,HondaOdysseyLX2017)
+
+    take_time_step(particles)
+    particlesL = particles[0:N]
+    particlesH = particles[N:2*N]
+    HondaOdysseyLX2017 = particles[2*N]
+    if i % 50 == 0:
+        speedsL = [np.linalg.norm(p.v) for p in particlesL]
+        speedsH = [np.linalg.norm(p.v) for p in particlesH]
+        speedsHONDA = np.dot(HondaOdysseyLX2017.v,HondaOdysseyLX2017.v)
+        part_cHONDA = np.mean(speedsHONDA)
+        part_cL, bins = np.histogram(speedsL, bins=num_bins, density='True', range=[0,3*V_0])
+        part_cH, bins = np.histogram(speedsH, bins=num_bins, density='True', range=[0,3*V_0])
+        tot_L += part_cL
+        tot_H += part_cH
+        tot_HONDA += part_cHONDA
+        print("Progress:", i/10,"%")
+
+norm_counts = tot_counts / 20
+normH = tot_H / 20
+normL = tot_L / 20
+normHondaOdysseyLX2017 = tot_HONDA / 20
+
+chirp = np.linspace(0,3,2)
+chirp2 = np.array([normHondaOdysseyLX2017[0],normHondaOdysseyLX2017[0]])
+plt.stairs(normH,bins, fill='True',alpha=0.5,label="zware deeltjes")
+plt.stairs(normL,bins,fill='True',alpha=0.5,label="lichte deeltjes")
+plt.plot(chirp2,chirp,"k",label="Honda Odyssey LX 2017")
+print("De uiteindelijke snelheid van de Honda Odyssey LX 2017 is:",chirp2[0])
+plt.legend()
+
+```
+
+```python
 
 ```
